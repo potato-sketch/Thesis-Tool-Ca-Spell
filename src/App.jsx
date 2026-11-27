@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Suggestions from "./Suggestions";
 import LanguageAnalysis from "./LanguageAnalysis";
 import CorrectedPreview from "./CorrectedPreview";
 import TextType from "./TextType";
-import DecryptedText from "./DecryptedText";
 import Delete from "./assets/delete.png";
 import Copy from "./assets/copy.png";
 import Logo from "./assets/logo-no-bg.png";
@@ -32,6 +31,18 @@ function App() {
     error: "",
   });
   const [retry, setRetry] = useState(0);
+  // The misspelled word the user clicked in the editor; its error is the only one shown.
+  const [clickedError, setClickedError] = useState(null);
+  // Suggestions are computed only for the words the user clicks (finding them is the slow step):
+  // {"start:end:text": {status: "loading" | "ready" | "error", suggestions}} for the current text.
+  const [suggestionsByError, setSuggestionsByError] = useState({});
+  // The full check (every error with its suggestions) behind the sentence analysis, fetched when
+  // the analysis is opened: {forText, status, tokens, errors, weights, error}.
+  const [fullAnalysis, setFullAnalysis] = useState(null);
+  const textRef = useRef(text);
+  useEffect(() => {
+    textRef.current = text;
+  }, [text]);
 
   // Text sent from outside the page: the browser extension (selection / context menu)
   // or the desktop hotkey helper, which opens the app with #text=<encoded text>.
@@ -83,7 +94,8 @@ function App() {
         current.status === "error" ? current : { ...current, status: "loading", error: "" },
       );
       try {
-        const response = await fetch(`${API_URL}/api/check`, {
+        // Only find the misspelled words here; suggestions are fetched when a word is clicked.
+        const response = await fetch(`${API_URL}/api/detect`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: input }),
@@ -106,7 +118,9 @@ function App() {
           status: "ready",
           error: "",
           weights: result.weights,
+          checkedText: text,
         });
+        setSuggestionsByError({});
       } catch (error) {
         if (error.name !== "AbortError") {
           setAnalysis({
@@ -132,29 +146,163 @@ function App() {
     [];
   // Only keep errors whose word is still at the same position, so stale
   // results from before the latest edit don't underline the wrong text.
-  const errorWords = analysis.errors.filter(
+  const errorsWithSuggestions = analysis.errors.map((error) => {
+    const loaded = suggestionsByError[errorKey(error)];
+    return { ...error, suggestions: loaded?.suggestions, suggestionStatus: loaded?.status };
+  });
+  const errorWords = errorsWithSuggestions.filter(
     (error) => text.slice(error.start, error.end) === error.text,
   );
+  const activeError = clickedError
+    ? errorWords.find(
+        (error) => error.start === clickedError.start && error.text === clickedError.text,
+      ) ?? null
+    : null;
+
+  // The visible text is an overlay drawn over a transparent textarea, so the two must scroll
+  // together. Besides the textarea's scroll event, sync after every render: pressing Enter at the
+  // bottom scrolls the textarea before the overlay has the new line, and no scroll event follows.
+  function syncOverlayScroll() {
+    const editor = editorRef.current;
+    const overlay = textOverlayRef.current;
+    if (editor && overlay) {
+      overlay.scrollTop = editor.scrollTop;
+      overlay.scrollLeft = editor.scrollLeft;
+    }
+  }
+
+  useLayoutEffect(syncOverlayScroll);
+
+  function handleEditorClick(event) {
+    const { selectionStart, selectionEnd } = event.currentTarget;
+    const clicked =
+      selectionStart === selectionEnd
+        ? errorWords.find((error) => error.start <= selectionStart && selectionStart <= error.end)
+        : null;
+    setClickedError(clicked ? { start: clicked.start, text: clicked.text } : null);
+    if (clicked) requestSuggestions(clicked);
+  }
+
+  async function requestSuggestions(error) {
+    const key = errorKey(error);
+    const loaded = suggestionsByError[key];
+    if (loaded && loaded.status !== "error") return;
+    const requestText = text;
+    // The backend reports and expects offsets into the trimmed text.
+    const offset = text.length - text.trimStart().length;
+    const store = (entry) => {
+      if (textRef.current === requestText) {
+        setSuggestionsByError((current) => ({ ...current, [key]: entry }));
+      }
+    };
+    store({ status: "loading" });
+    try {
+      const response = await fetch(`${API_URL}/api/suggest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: requestText.trim(),
+          start: error.start - offset,
+          end: error.end - offset,
+        }),
+      });
+      if (!response.ok) throw new Error(`Backend returned ${response.status}`);
+      const result = await response.json();
+      store({ status: "ready", suggestions: result.suggestions ?? [] });
+    } catch {
+      store({ status: "error" });
+    }
+  }
+
+  async function openAnalysis() {
+    setIsAnalysisOpen(true);
+    // After corrections, the analysis replays the original text from wrong to right.
+    const target = replay ? replay.originalText : text;
+    if (fullAnalysis?.forText === target && fullAnalysis.status === "ready") return;
+    const input = target.trim();
+    if (!input) {
+      setFullAnalysis({ forText: target, status: "idle", tokens: [], errors: [] });
+      return;
+    }
+    if (input.split(/s+/).length > MAX_WORDS) {
+      setFullAnalysis({ forText: target, status: "too_long", tokens: [], errors: [] });
+      return;
+    }
+    setFullAnalysis({ forText: target, status: "loading", tokens: [], errors: [] });
+    try {
+      const response = await fetch(`${API_URL}/api/check`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: input }),
+      });
+      if (!response.ok) throw new Error(`Backend returned ${response.status}`);
+      const result = await response.json();
+      const offset = target.length - target.trimStart().length;
+      setFullAnalysis((current) =>
+        current?.forText === target
+          ? {
+              forText: target,
+              status: "ready",
+              tokens: result.tokens ?? [],
+              errors: (result.errors ?? []).map((error) => ({
+                ...error,
+                start: error.start + offset,
+                end: error.end + offset,
+              })),
+              weights: result.weights,
+            }
+          : current,
+      );
+    } catch (error) {
+      setFullAnalysis((current) =>
+        current?.forText === target
+          ? { forText: target, status: "error", tokens: [], errors: [], error: error.message }
+          : current,
+      );
+    }
+  }
   const replay =
     correction && correction.correctedText === text ? correction : null;
   const overlayParts = [];
-  let wordIndex = 0;
+  // Words are counted like the word counter and the backend count them: runs of characters
+  // between whitespace, so "nag-submit" is one word, not "nag" + "submit".
+  let wordIndex = -1;
+  let inWord = false;
   let partStart = 0;
   for (const part of textParts) {
+    const isSpace = /^\s+$/u.test(part);
     const isWord = /[\p{L}\p{M}]/u.test(part);
     const partEnd = partStart + part.length;
+    if (isSpace) {
+      inWord = false;
+    } else if (!inWord) {
+      inWord = true;
+      wordIndex += 1;
+    }
     overlayParts.push({
       part,
       isWord,
-      wordIndex: isWord ? wordIndex++ : -1,
-      isError:
-        isWord &&
-        errorWords.some(
-          (error) => error.start < partEnd && error.end > partStart,
-        ),
+      wordIndex: isSpace ? -1 : wordIndex,
+      // The flagged word this part belongs to: its letters, and the hyphens and spaces inside it
+      // ("nag-dowload", "pang templacte"), so each error gets one unbroken underline.
+      errorIndex: errorWords.findIndex((error) =>
+        isWord
+          ? error.start < partEnd && error.end > partStart
+          : error.start < partStart && partEnd < error.end,
+      ),
     });
     partStart = partEnd;
   }
+  // Consecutive parts of the same error are drawn inside one underlined span.
+  const overlayGroups = [];
+  overlayParts.forEach((item, index) => {
+    const last = overlayGroups.at(-1);
+    if (item.errorIndex >= 0 && last && last.errorIndex === item.errorIndex) {
+      last.items.push({ ...item, index });
+    } else {
+      overlayGroups.push({ errorIndex: item.errorIndex, items: [{ ...item, index }] });
+    }
+  });
 
   useEffect(() => {
     const revealItems = document.querySelectorAll(".scroll-reveal");
@@ -217,7 +365,8 @@ function App() {
     );
     setCorrection({
       tokens,
-      errors: continuing ? replay.errors : analysis.errors,
+      errors: continuing ? replay.errors : errorsWithSuggestions,
+      originalText: continuing ? replay.originalText : text,
       weights: continuing ? replay.weights : analysis.weights,
       applied: { ...(continuing ? replay.applied : {}), [error.index]: word },
       edits: [
@@ -234,6 +383,17 @@ function App() {
       ],
       correctedText: nextText,
     });
+    setClickedError(null);
+    // Keep the other underlines in place (moved by the change in length) until the corrected text
+    // is checked again, so the next error can be clicked right away.
+    setAnalysis((current) => ({
+      ...current,
+      errors: current.errors
+        .filter((other) => other.end <= error.start || other.start >= error.end)
+        .map((other) =>
+          other.start >= error.end ? { ...other, start: other.start + delta, end: other.end + delta } : other,
+        ),
+    }));
     updateText(nextText);
   }
 
@@ -489,43 +649,45 @@ function App() {
                 <div
                   ref={textOverlayRef}
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-20 overflow-hidden whitespace-pre-wrap wrap-break-word rounded-b border border-transparent p-4 text-left text-transparent leading-10 lg:text-2xl"
+                  className="pointer-events-none absolute inset-0 z-20 overflow-hidden whitespace-pre-wrap wrap-break-word rounded-b border border-transparent p-4 text-left text-transparent leading-10 lg:text-2xl [scrollbar-gutter:stable]"
                   style={{ lineHeight: "2.5rem" }}
                 >
-                  {overlayParts.map(
-                    ({ part, isWord, wordIndex, isError }, index) => {
-                      return (
-                        <span
-                          key={`${index}-${part}`}
-                          className={`${
-                            isWord && wordCount > MAX_WORDS && wordIndex >= MAX_WORDS
-                              ? "text-gray-400"
-                              : "text-black"
-                          } leading-10 ${isError ? "error-word" : ""}`}
-                        >
-                          {part}
-                        </span>
-                      );
-                    },
-                  )}
+                  {overlayGroups.map((group) => {
+                    const parts = group.items.map(({ part, wordIndex, index }) => (
+                      <span
+                        key={`${index}-${part}`}
+                        className={`${
+                          wordCount > MAX_WORDS && wordIndex >= MAX_WORDS
+                            ? "text-gray-400"
+                            : "text-black"
+                        } leading-10`}
+                      >
+                        {part}
+                      </span>
+                    ));
+                    return group.errorIndex >= 0 ? (
+                      <span key={`error-${group.items[0].index}`} className="error-word">
+                        {parts}
+                      </span>
+                    ) : (
+                      parts
+                    );
+                  })}
+                  {/* A textarea counts the empty line after a final line break; a div only does
+                      when something follows it, so this keeps both the same height. */}
+                  {"​"}
                 </div>
                 <textarea
                   ref={editorRef}
                   value={text}
                   onChange={(e) => updateText(e.target.value)}
-                  onScroll={(e) => {
-                    if (textOverlayRef.current) {
-                      textOverlayRef.current.scrollTop =
-                        e.currentTarget.scrollTop;
-                      textOverlayRef.current.scrollLeft =
-                        e.currentTarget.scrollLeft;
-                    }
-                  }}
+                  onClick={handleEditorClick}
+                  onScroll={syncOverlayScroll}
                   aria-label="Enter your text"
                   spellCheck={false}
                   autoCorrect="off"
                   autoCapitalize="off"
-                  className="relative z-10 h-full w-full top-0 resize-none rounded-b border border-gray-300 p-4 text-left align-top text-transparent leading-10 caret-[#800000] selection:bg-gray-200 lg:text-2xl focus:border-[#800000] focus:outline-none focus:ring-0 transition duration-300"
+                  className="relative z-10 h-full w-full top-0 resize-none rounded-b border border-gray-300 p-4 text-left align-top text-transparent leading-10 caret-[#800000] selection:bg-gray-200 lg:text-2xl focus:border-[#800000] focus:outline-none focus:ring-0 transition duration-300 [scrollbar-gutter:stable]"
                   style={{ lineHeight: "2.5rem" }}
                 />
                 {text === "" && (
@@ -553,7 +715,17 @@ function App() {
                   <Suggestions
                     text={text}
                     errors={errorWords}
+                    active={activeError}
+                    state={
+                      analysis.status === "error"
+                        ? "unavailable"
+                        : text.trim() && analysis.status !== "too_long" && analysis.checkedText !== text
+                          ? "checking"
+                          : "ready"
+                    }
                     onApply={handleApply}
+                    onClose={() => setClickedError(null)}
+                    onLoadSuggestions={requestSuggestions}
                     notice={
                       wordCount > MAX_WORDS
                         ? `Not checked: the text has ${wordCount} words and Ca-Spell checks up to ${MAX_WORDS}.`
@@ -594,7 +766,7 @@ function App() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setIsAnalysisOpen(true)}
+                    onClick={openAnalysis}
                     className="rounded-md bg-[#800000] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6a0000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#800000]"
                   >
                     View sentence analysis
@@ -629,17 +801,22 @@ function App() {
       </main>
       {isAnalysisOpen && (
         <LanguageAnalysis
-          tokens={replay ? replay.tokens : analysis.tokens}
-          errors={replay ? replay.errors : analysis.errors}
-          weights={replay ? replay.weights : analysis.weights}
+          tokens={fullAnalysis?.tokens ?? []}
+          errors={fullAnalysis?.errors ?? []}
+          weights={fullAnalysis?.weights}
           applied={replay ? replay.applied : null}
-          status={replay ? "ready" : analysis.status}
-          error={analysis.error}
+          status={fullAnalysis?.status ?? "loading"}
+          error={fullAnalysis?.error}
           onClose={() => setIsAnalysisOpen(false)}
         />
       )}
     </div>
   );
+}
+
+// Identifies an error within one detection result.
+function errorKey(error) {
+  return `${error.start}:${error.end}:${error.text}`;
 }
 
 function Brand({ light = false }) {

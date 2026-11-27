@@ -376,11 +376,32 @@ into the Final Candidate Score, `FCS = w1*EDS + w2*DCS + w3*CS`. See
 `backend/error_correction/__init__.py` for the file-to-diagram map. The weights
 and the permitted Taglish pairs in `ta_wdca/rules.py` are placeholders.
 
-The Context Score needs the frequency profile of the Correct Taglish Corpus. Put one
-correct Taglish sentence per line in `backend/data/corpus/correct_taglish.txt`, then run
-`.\.venv\Scripts\python.exe scripts\build_corpus_profile.py` from `backend`, and restart
-the API. Without a profile the Context Score is left out and the other two weights are
+The Context Score needs the frequency profile of the Correct Taglish Corpus. The corpus,
+`backend/data/corpus/correct_taglish.txt` (one sentence per line), is the 588 gold-standard sentences
+of the Taglish corpus's `taglish_sentences.txt` (the 60% Correct Taglish Corpus partition), imported
+with the compounds below; `correct_taglish_sources.tsv` gives each line's sentence ID. After importing,
+run `.\.venv\Scripts\python.exe scripts\build_corpus_profile.py` from `backend`, and restart
+the API. (`scripts/import_taglish_corpus.py` builds the same file straight from the validation sheet
+instead.) Without a profile the Context Score is left out and the other two weights are
 scaled to add up to 1.
+
+Candidates are every word of the word lists within two edits. The same frequency profile gives CLDC
+the cross-language relations of the Correct Taglish Corpus; a relation is valid when the corpus
+supports it or the permitted pairs in `ta_wdca/rules.py` allow it.
+
+The KWF-reviewed [Taglish corpus](https://github.com/Ccseashell/taglish-corpus/tree/kwf-revamp)
+(branch `kwf-revamp`) adds a third word list, `backend/data/wordlists/taglish.txt` (its
+`taglish_tokens.txt`: standardized Taglish words such as `nag-submit`, used for dictionary look-up
+and as correction candidates), and `backend/data/corpus/taglish_variants.csv` (its `variant_map.csv`:
+spellings that needed fixing, such as `nagreply` -> `nag-reply`). When a flagged word is one of those
+spellings, its standardized entry joins the candidates if it is within two edits and is marked
+"Taglish corpus" in the suggestions. The entries the validators wrote as two words, English phrasal
+verbs such as `nag-back up` and `mag-log in`, go to `backend/data/wordlists/taglish_phrases.txt`
+(from `taglish_corpus.txt`); a word that runs one together (`nag-backup`, `maglogin`) is flagged
+and the two-word entry suggested. To import or update all of these, run
+`.\.venv\Scripts\python.exe scripts\import_taglish_compounds.py` from `backend` (it reads the
+`kwf-revamp` branch on GitHub; pass a folder to use a local clone), then rebuild the corpus profile
+and restart the API.
 
 Run the backend tests from `backend` with
 `.\.venv\Scripts\python.exe -m unittest discover -s tests`.

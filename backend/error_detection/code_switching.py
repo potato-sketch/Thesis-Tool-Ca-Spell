@@ -6,9 +6,13 @@ part holds the error so the Error Correction Module knows what to fix:
 
   Hyphen-based splitting     tokens with a hyphen: "na-strwss", "commrnt-an"
   Affix boundary detection   tokens without one:   "nastrwss", "commrntan"
+
+It also checks Taglish compounds written as two words against the Taglish corpus
+("mag save" -> "mag-save", spaced_compound) and English -ed forms after nag-/na-
+("nag-submitted" -> "nag-submit").
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from error_detection.morphology import (
     CONTRACTION_HYPHENS,
@@ -21,18 +25,20 @@ from error_detection.morphology import (
     is_affix_chunk,
     is_misspelled_prefix,
     linker_bases,
+    past_prefix_base,
     readings,
     repeated_word_prefix,
     with_hyphens,
 )
-from preprocessing.lexicon import normalize
+from error_correction.edit_distance import search
+from preprocessing.lexicon import is_word, normalize
 
 
 @dataclass
 class WordCheck:
     valid: bool
     method: str  # "dictionary", "compound", "hyphen_splitting", "affix_boundary"
-    error_type: str | None = None  # "spelling" or "hyphenation"
+    error_type: str | None = None  # "spelling", "hyphenation", "verb_form" or "spacing"
     error_part: str | None = None  # "word", "root" or "affix"
     analysis: dict = field(default_factory=dict)
     expected: str | None = None  # correctly hyphenated form, for hyphenation errors
@@ -59,10 +65,23 @@ def check_code_switching(text, lexicon):
         if lexicon.lookup(base):
             return WordCheck(True, "dictionary", analysis={"base": base, "linker": text[len(base):]})
         base_result = _check(base, lexicon)
-        if base_result.valid:
+        if base_result.valid and not _english_ing_misread(text, base_result):
             base_result.analysis = {**base_result.analysis, "linker": text[len(base):]}
             return base_result
     return result
+
+
+def _english_ing_misread(text, base_result):
+    """True when an English -ing word would be read as root + -in + linker -g: "swiming" is not
+    swim + -in + g but a misspelled "swimming". Tagalog roots keep the reading ("basahing")."""
+    analysis = base_result.analysis
+    languages = analysis.get("root_languages", [])
+    return (
+        normalize(text).endswith("ing")
+        and analysis.get("suffix") in ("in", "hin")
+        and "english" in languages
+        and "tagalog" not in languages
+    )
 
 
 def _check(text, lexicon):
@@ -211,9 +230,69 @@ def _best_segmentation(text, lexicon, method):
     if best is None:
         return None
     _, segmentation, missing, extra, required, optional = best
+
+    expected = with_hyphens(letters, required | (hyphens & optional))
+    # An -ed form the Taglish corpus lists is kept ("na-bored", "na-tired").
+    base = past_prefix_base(segmentation, lexicon.lookup)
+    if base is not None and "taglish" not in lexicon.lookup(expected):
+        return _past_form_error(letters, hyphens, segmentation, base, method)
+
     if not (missing or extra):
         return WordCheck(True, method, analysis=segmentation.as_dict())
-    expected = with_hyphens(letters, required | (hyphens & optional))
     return WordCheck(
         False, method, "hyphenation", "affix", segmentation.as_dict(), expected=expected
     )
+
+
+def _past_form_error(letters, hyphens, segmentation, base, method):
+    """nag-/na- + an English -ed form: the expected word has the root's base form, hyphenated by
+    H1-H2 ("nagsubmitted" -> "nag-submit")."""
+    root_text = letters[segmentation.root_start :]
+    if root_text.isupper() and len(root_text) > 1:
+        base_text = base.upper()
+    elif root_text[:1].isupper():
+        base_text = base[:1].upper() + base[1:]
+    else:
+        base_text = base
+    fixed_letters = letters[: segmentation.root_start] + base_text
+    fixed = replace(segmentation, word=normalize(fixed_letters), root=base)
+    required, optional = hyphen_rules(fixed, proper_noun_root=base_text[:1].isupper())
+    expected = with_hyphens(fixed_letters, required | (hyphens & optional))
+    analysis = {**segmentation.as_dict(), "base_form": base, "rule": "past_prefix_base_form"}
+    return WordCheck(False, method, "verb_form", "root", analysis, expected=expected)
+
+
+def spaced_compound(first, second, lexicon):
+    """The Taglish compound of the Taglish corpus that an affix and a word written apart make, or
+    None: "mag save" -> "mag-save", "nagsu submit" -> "nagsu-submit". Only words listed in the
+    corpus (taglish.txt) count, so "na" (already) or "pa" (still) before a word is left alone
+    unless the joined form is a corpus entry. Capital "I" is the English pronoun ("I save")."""
+    if first == "I" or not is_word(normalize(second)):
+        return None
+    affix = normalize(first)
+    if not is_affix_chunk(affix):
+        return None
+    for joined in (f"{first}-{second}", f"{first}{second}"):
+        if "taglish" in lexicon.lookup(joined):
+            return joined
+    return None
+
+
+# How far the misspelled word written apart from its affix may be from the corpus entry's root.
+MAX_SPACED_ROOT_EDITS = 1
+
+
+def spaced_compound_corrections(first, second, lexicon):
+    """Corpus entries for an affix written apart from a misspelled word, closest first: "pang
+    templacte" -> ["pang-template"], "Mag sav" -> ["Mag-save"]. An entry must keep the affix as
+    written and its root must be at most MAX_SPACED_ROOT_EDITS edits from the word."""
+    if first == "I" or not is_word(normalize(second)):
+        return []
+    affix = normalize(first)
+    taglish = getattr(lexicon, "automata", {}).get("taglish")
+    if taglish is None or not is_affix_chunk(affix):
+        return []
+    found = search(taglish, f"{affix}-{normalize(second)}", max_distance=MAX_SPACED_ROOT_EDITS)
+    entries = sorted((distance, entry) for entry, distance in found.items() if entry.startswith(f"{affix}-"))
+    capital = first[:1].isupper()
+    return [entry[:1].upper() + entry[1:] if capital else entry for _, entry in entries]

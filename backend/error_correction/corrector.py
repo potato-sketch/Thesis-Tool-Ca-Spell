@@ -20,11 +20,12 @@ from dataclasses import replace
 
 from error_correction.candidate_generation import Candidate, generate_candidates
 from error_correction.context_ranking import rank_candidates
-from error_correction.edit_distance import edit_distance
+from error_correction.edit_distance import MAX_EDIT_DISTANCE, edit_distance
 from error_detection.annotation import VERB_PREFIX_ANNOTATIONS
 from error_detection.code_switching import check_code_switching
 from error_detection.morphology import PREFIXES
 from preprocessing.automaton import WordAutomaton
+from preprocessing.lexicon import normalize
 
 MAX_SUGGESTIONS = 5
 MAX_CONSOLIDATED_BASES = 10
@@ -55,9 +56,19 @@ def _match_case(original, word):
     return word
 
 
+# Errors whose correct form follows from a rule (KWF hyphenation, nag-/na- + English base form) or
+# from the Taglish corpus (a compound written as two words): that form is the candidate.
+EXPECTED_FORM_ERRORS = ("hyphenation", "verb_form", "spacing", "phrasal_verb")
+
+
 def _candidates_for(text, check, lexicon):
-    if check["error_type"] == "hyphenation" and check["expected"]:
-        return [Candidate(check["expected"], edit_distance(text, check["expected"], band=None))]
+    if check["error_type"] == "spacing" and check["expected"]:
+        # The corpus entries the two words written apart stand for: "pang templacte" -> "pang-template".
+        entries = check["analysis"].get("corpus_entries") or [check["expected"]]
+        return [Candidate(entry, edit_distance(text, entry, band=None), ("taglish",)) for entry in entries]
+    if check["error_type"] in EXPECTED_FORM_ERRORS and check["expected"]:
+        languages = ("taglish",) if check["error_type"] == "phrasal_verb" else ()
+        return [Candidate(check["expected"], edit_distance(text, check["expected"], band=None), languages)]
 
     start, end, kind = _correction_target(text, check)
     whole_word = [
@@ -110,6 +121,19 @@ def _consolidate(spelling_candidates, annotation, lexicon):
     return combined
 
 
+def _variant_candidate(text, variants):
+    """The standardized entry the Taglish corpus gives for this spelling ("Nagreply" -> "Nag-reply"),
+    as a candidate, or None. Like every candidate, it must be within the edit distance threshold
+    (at most MAX_EDIT_DISTANCE edits), so "Kinancel" -> "Ni-cancel" (3 edits) is not offered."""
+    entry = (variants or {}).get(normalize(text))
+    if not entry:
+        return None
+    distance = edit_distance(normalize(text), entry, band=None)
+    if distance > MAX_EDIT_DISTANCE:
+        return None
+    return Candidate(_match_case(text, entry), distance, ("taglish",))
+
+
 def _unique(candidates):
     best = {}
     for candidate in candidates:
@@ -124,32 +148,42 @@ def _sentence_bounds(doc, token):
     return 0, len(doc.text)
 
 
-def correct_errors(doc, detections, errors, lexicon, parse_many, limit=MAX_SUGGESTIONS, profile=None):
+def correct_errors(
+    doc, detections, errors, lexicon, parse_many, limit=MAX_SUGGESTIONS, profile=None, variants=None
+):
     """Returns {token index: [suggestion, ...]} for the errors in `errors` that can be corrected.
 
     `detections` and `errors` are the output of error_detection.detector.detect_errors.
+    `variants` is the Taglish corpus's map of spellings to standardized entries
+    (error_correction.taglish_variants.load_variants); a suggestion it supplied has
+    "from_taglish_corpus": True.
     """
     suggestions = {}
     for error in errors:
         detection = detections[error["index"]]
         check = detection["check"]
         token = doc[error["index"]]
+        # The flagged text: one token, or two for a compound written apart ("mag save").
+        text = error["text"]
         has_spelling_error = bool(check and not check["valid"])
         has_context_error = "context" in error["reasons"]
+        variant = _variant_candidate(text, variants) if has_spelling_error else None
         if has_spelling_error:
-            candidates = _candidates_for(token.text, check, lexicon)
+            candidates = _candidates_for(text, check, lexicon)
+            if variant:
+                candidates.append(variant)
             if has_context_error:
                 candidates += _consolidate(candidates, detection["annotation"], lexicon)
         elif has_context_error:
-            candidates = _prefix_candidates(token.text, detection["annotation"], lexicon)
+            candidates = _prefix_candidates(text, detection["annotation"], lexicon)
         else:
             continue
 
         sentence_start, sentence_end = _sentence_bounds(doc, token)
-        start = token.idx - sentence_start
+        start = error["start"] - sentence_start
         unique = _unique(candidates)
         ranked = rank_candidates(
-            doc.text[sentence_start:sentence_end], start, start + len(token.text),
+            doc.text[sentence_start:sentence_end], start, start + len(text),
             unique, lexicon, parse_many, profile,
         )
         rejected = []
@@ -168,6 +202,7 @@ def correct_errors(doc, detections, errors, lexicon, parse_many, limit=MAX_SUGGE
                 "languages": list(candidate.languages),
                 "scores": {name: round(value, 4) for name, value in candidate.scores.items()},
                 "details": {**(candidate.details or {}), **summary},
+                "from_taglish_corpus": variant is not None and candidate.word.casefold() == variant.word.casefold(),
             }
             for candidate in ranked[:limit]
         ]

@@ -4,6 +4,8 @@ Runs the pretrained CalamanCy NLP pipeline over the input text.
 """
 
 import warnings
+from collections import OrderedDict
+from threading import Lock
 
 import calamancy
 from spacy.util import compile_infix_regex
@@ -45,14 +47,73 @@ nlp.tokenizer.infix_finditer = compile_infix_regex(
 lexicon = Lexicon()
 
 
+class _DocCache:
+    """Most recently used parses, keyed by text. Parsing is the slowest step, and the same texts come
+    back often: the input is parsed again when the user clicks a word, and the candidate sentences of
+    a word are the same every time its suggestions are asked for. Thread-safe, as FastAPI runs the
+    endpoints in a thread pool."""
+
+    def __init__(self, size):
+        self.size = size
+        self.docs = OrderedDict()
+        self.lock = Lock()
+
+    def get(self, text):
+        with self.lock:
+            doc = self.docs.get(text)
+            if doc is not None:
+                self.docs.move_to_end(text)
+            return doc
+
+    def put(self, text, doc):
+        with self.lock:
+            self.docs[text] = doc
+            self.docs.move_to_end(text)
+            while len(self.docs) > self.size:
+                self.docs.popitem(last=False)
+
+
+# One parse at a time: FastAPI runs requests in a thread pool (the web app checks the text while a
+# word's suggestions are being found), and a spaCy pipeline is not guaranteed to be thread-safe (its
+# tokenizer keeps a shared cache). Parsing is CPU-bound, so this costs little.
+_parse_lock = Lock()
+
+_input_cache = _DocCache(64)
+_ranking_cache = _DocCache(4096)
+# Lemmas are only shown for the input text; no score uses them, so candidate sentences skip the
+# lemmatizer. POS tags, morphology and dependencies come out the same without it.
+_RANKING_DISABLED = [name for name in ("trainable_lemmatizer",) if name in nlp.pipe_names]
+
+
 def preprocess(text):
     """Tokenize, POS-tag and UD-parse the text; returns the spaCy Doc."""
-    return nlp(text)
+    doc = _input_cache.get(text)
+    if doc is None:
+        with _parse_lock:
+            doc = nlp(text)
+        _input_cache.put(text, doc)
+    return doc
 
 
 def preprocess_many(texts):
     """Same as preprocess() for several texts, batched."""
-    return list(nlp.pipe(texts))
+    with _parse_lock:
+        return list(nlp.pipe(texts))
+
+
+def parse_for_ranking(texts):
+    """preprocess_many() for the Context-Based Candidate Ranking: reuses earlier parses of the same
+    sentence and skips the lemmatizer, which no score uses."""
+    texts = list(texts)
+    docs = {text: _ranking_cache.get(text) for text in texts}
+    missing = [text for text in dict.fromkeys(texts) if docs[text] is None]
+    if missing:
+        with _parse_lock:
+            parsed = list(nlp.pipe(missing, disable=_RANKING_DISABLED))
+        for text, doc in zip(missing, parsed):
+            _ranking_cache.put(text, doc)
+            docs[text] = doc
+    return [docs[text] for text in texts]
 
 
 def token_features(token):

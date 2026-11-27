@@ -3,12 +3,19 @@
 @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap");
 @import "tailwindcss";
 
+/* One unbroken wavy underline per flagged word or phrase ("pang templacte"): letters that drop
+   below the line (p, g) do not cut gaps into it, and a faint highlight marks the whole span. */
 .error-word {
   text-decoration-line: underline;
   text-decoration-color: #dc2626;
-  text-decoration-style: solid;
+  text-decoration-style: wavy;
   text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 6px;
+  background-color: rgb(220 38 38 / 0.1);
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 @theme {

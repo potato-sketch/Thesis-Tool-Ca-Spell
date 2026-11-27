@@ -12,11 +12,14 @@ from preprocessing.lexicon import normalize  # noqa: E402
 
 
 class KwfLexicon:
-    ENGLISH = {"cute", "cremate", "computer", "shake", "makeup", "blessing", "close", "share", "submit", "check"}
+    ENGLISH = {
+        "cute", "cremate", "computer", "shake", "makeup", "blessing", "close", "share", "submit", "check",
+        "edit", "update", "attend", "on", "up",
+    }
     TAGALOG = {
         "aral", "isa", "ulo", "hilaga", "lungsod", "lupa", "kyut", "krimeyt", "kompiyuter", "kain",
         "ano", "araw", "palito", "balik", "baligtad", "wasak", "suntok", "pareho", "lata", "kahon",
-        "hipo", "mano", "law", "iba", "sari",
+        "hipo", "mano", "law", "iba", "sari", "alis", "ba",
     }
 
     def lookup(self, word):
@@ -58,6 +61,34 @@ class Kwf11_3ForeignWordsAndProperNounsTest(unittest.TestCase):
             result = check(word)
             self.assertTrue(result.valid, word)
             self.assertEqual(result.analysis["kwf_rule"], "H2")
+
+    def test_in_and_um_before_a_vowel_initial_foreign_word_take_a_hyphen(self):
+        # Before a vowel-initial root, -in-/-um- are written as a prefix, so an English root in its
+        # original spelling takes a hyphen like after any other affix (the Taglish corpus: "inedit"
+        # is Non-Standard, "in-edit" Standard).
+        for word, expected in [("inedit", "in-edit"), ("inupdate", "in-update"), ("umattend", "um-attend")]:
+            result = check(word)
+            self.assertEqual(result.error_type, "hyphenation", word)
+            self.assertEqual(result.expected, expected)
+        for word in ["in-edit", "in-update", "um-attend", "In-edit"]:
+            self.assertTrue(check(word).valid, word)
+
+    def test_two_letter_foreign_word_after_a_hyphen(self):
+        # KWF 11.3: affix + foreign word in its original spelling takes a hyphen, however short the
+        # word ("i-on", "i-up"; Standard in the Taglish corpus). A two-letter root is only read where
+        # the writer put that hyphen, so short splits never reinterpret other words.
+        for word in ["i-on", "i-up", "I-on"]:
+            self.assertTrue(check(word).valid, word)
+        self.assertFalse(check("iup").valid)  # no hyphen: not read as i- + up
+        self.assertFalse(check("ma-ba").valid)  # a short Tagalog root is not a foreign word
+
+    def test_in_before_a_vowel_initial_tagalog_root_has_no_hyphen(self):
+        self.assertTrue(check("inalis").valid)
+        self.assertEqual(check("in-alis").expected, "inalis")
+
+    def test_infix_inside_a_foreign_word_is_unchanged(self):
+        # The infix goes inside the root, where no hyphen can go.
+        self.assertTrue(check("chineck").valid)
 
     def test_lowercase_unknown_root_is_still_a_misspelling(self):
         result = check("naka-guccci")

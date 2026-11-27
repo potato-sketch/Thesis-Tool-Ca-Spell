@@ -81,6 +81,33 @@ function spellingRule(check) {
   };
 }
 
+const verbFormRule = {
+  code: "Verb form",
+  title: "nag- and na- take the English base form",
+  text: "nag- and na- already mark a completed action, so the English verb after them is written in its base form, without -ed.",
+  examples: "nag-submitted becomes nag-submit; na-stressed becomes na-stress",
+  reference: "Taglish verb affixation (this study)",
+  topic: "Panlapi (affixes) with English roots",
+};
+
+const spacingRule = {
+  code: "Compound",
+  title: "A Taglish compound is written as one word",
+  text: "The affix and the English word were written apart, but together they form a word of the Taglish corpus, so they are joined.",
+  examples: "mag save becomes mag-save; nag submit becomes nag-submit",
+  reference: "Taglish corpus (KWF-reviewed)",
+  topic: "11.3 Sa Paghihiwalay ng Katinig at Patinig; 12.40 Gitling",
+};
+
+const phrasalVerbRule = {
+  code: "Phrasal verb",
+  title: "An English phrasal verb keeps its two words",
+  text: "The affix joins the English verb with a hyphen, and the particle that completes it (up, out, in, down) stays a separate word, as the validators wrote it in the Taglish corpus.",
+  examples: "nag-backup becomes nag-back up; maglogin becomes mag-log in",
+  reference: "Taglish corpus (KWF-reviewed)",
+  topic: "11.3 Sa Paghihiwalay ng Katinig at Patinig; 12.40 Gitling",
+};
+
 const contextRule = {
   code: "Verb aspect",
   title: "The verb's aspect must agree with the time word",
@@ -93,6 +120,9 @@ const contextRule = {
 const reasonLabels = {
   spelling: "Misspelled word",
   hyphenation: "Hyphen placed incorrectly",
+  verb_form: "No -ed after nag- or na-",
+  spacing: "Taglish compound written as two words",
+  phrasal_verb: "Phrasal verb written as one word",
   context: "Verb tense and time word do not agree",
 };
 
@@ -101,7 +131,13 @@ export function describeCorrection(edit) {
   const check = edit.token?.check;
   const reasons = edit.reasons ?? [];
   const rules = [];
-  if (reasons.includes("hyphenation") || check?.error_type === "hyphenation") {
+  if (reasons.includes("verb_form") || check?.error_type === "verb_form") {
+    rules.push(verbFormRule);
+  } else if (reasons.includes("phrasal_verb") || check?.error_type === "phrasal_verb") {
+    rules.push(phrasalVerbRule);
+  } else if (reasons.includes("spacing") || check?.error_type === "spacing") {
+    rules.push(spacingRule);
+  } else if (reasons.includes("hyphenation") || check?.error_type === "hyphenation") {
     const rule = hyphenRuleFor(check);
     rules.push({ ...rule, reference: MANWAL });
   } else if (reasons.includes("spelling") || (check && !check.valid)) {

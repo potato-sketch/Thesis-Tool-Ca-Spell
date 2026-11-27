@@ -1,8 +1,6 @@
-# Correct Taglish Corpus: 589 sentences (589 validated, 0 provisional), one per line.
-# Generated 2026-11-26 by scripts/import_taglish_corpus.py from the validation sheet
-# ("60% - Correct Taglish Corpus" partition). Provisional sentences are the originals with
-# standardized compound words, not yet checked by the validators. Do not edit by hand: fix the
-# sheet and import again.
+# Correct Taglish Corpus: 588 gold-standard sentences, one per line.
+# Generated 2026-11-27 by scripts/import_taglish_compounds.py from
+# taglish_sentences.txt of the Taglish corpus (https://raw.githubusercontent.com/Ccseashell/taglish-corpus/kwf-revamp). Fix entries in the corpus and import again.
 Na-try mo na ba yung bagong pickleball court sa pup.
 Dapat tinry mo muna yung kung anong mas gusto mo.
 Chineck ko naman yung sinend mo, ngunit wala parin akong nare-receive.
@@ -15,7 +13,7 @@ Kung gusto mo magamit ang mga properties na na-inherit ng child class mula sa pa
 Sa constructor dine-define ang mga initializations ng properties ng object at ito ang mismong function na kumo-correspond in whatever paramater is needed once na mag-instantiate ka ng object somewhere else.
 Nag-date kami ni Gian sa cubao expo at nag-kiss.
 Nagpa-cute si Kevin sa camera para ma-post.
-'Di pa naka-move on si Gian at siya ay nagba-backread sa old conversation nila.
+‘Di pa naka-move on si Gian at siya ay nagba-backread sa old conversation nila.
 Na-lost ni Joan ang kanyang payong and siya ay na-sad.
 Napaka-cool ni Kevin, sana ma-meet ko siya!
 Buti nalang mae-excuse kami sa exam bukas.
@@ -118,7 +116,6 @@ Na-move ko na to sa cloud, i-download mo nalang dun.
 Kailangan ba i-rewrite yung buong papel naten oh kailangan lang i-revise?
 na-solve mo na ba yung bug sa na-code natin?
 pa-charge nga laptop, malo-lowbat nako.
-ang cellphone
 Na-scam ako ng sarili kong alarm kaya nag-power nap ako nang tatlong oras at na-late sa klase
 Nag-add to cart lang daw siya para mawala ang stress pero na-check out lahat
 Na-delete niya nang hindi sinasadya ang draft kaya kailangan niyang mag-type ulit mula sa simula
@@ -205,8 +202,8 @@ Ang Cinemalaya sa industriyang ito ang nagsisilbing gateway to foreign festivals
 From these 3 sectors, nagkakaiba ang motives nila because of their wants
 Everyone talks about the funding, but ang problema is kung paano i-handle ang employers these days.
 Nag-decide kami na mag-jogging sa may Quezon City Memorial Circle.
-Na-fix ko na 'yung bug bago ko pa i-push sa GitHub.
-Buti nalang binack up ko yung files bago ko ni-reformat 'yung laptop ko
+Na-fix ko na ‘yung bug bago ko pa i-push sa GitHub.
+Buti nalang binack up ko yung files bago ko ni-reformat ‘yung laptop ko
 Paki-finalize ang content bago ko i-post sa group chat.
 Paki-ask kay sir kung may pasok para ma-sure
 i-charge mo muna yung cellphone kasi na-lowbat yan kanina
@@ -375,7 +372,7 @@ Gusto kong may ka-kiss at ka-hug ngayong pasko
 Sana mag-online class na lang at mag-present kami nang online
 Wag ka mag-worry, ise-save tayo ni spiderman
 Paki-validate kung tama mga kini-claim niya
-Magpe-present kami ng project kay Ma'am tapos mag-a-ask sha ng question pagkatapos
+Magpe-present kami ng project kay Ma’am tapos mag-a-ask sha ng question pagkatapos
 I-try mo tong bagong app, mapapa-wow ka
 Ire-report ko ang accident, paki-wait na lang ng rescue
 Nag-take na ako ng gamot magta-try na akong tumulog
@@ -500,8 +497,8 @@ Paki-check nga yung file kasi nag-e-error yung formula
 Nag-submit na ko pagkatapos ko mag-edit
 Nagre-review na sir so dapat naka-upload na supporting docs
 Mag-prepare ka na sa presentation later para ma-organize mo thoughts mo
-Pa-follow up nga si ma'am mamaya para ma-communicate na yung oras ng meeting sa client.
-Nag-text ako sa'yo kanina pero hindi mo na-receive kasi naka-off ang phone mo.
+Pa-follow up nga si ma’am mamaya para ma-communicate na yung oras ng meeting sa client.
+Nag-text ako sa’yo kanina pero hindi mo na-receive kasi naka-off ang phone mo.
 Mag-shopping tayo mamaya, pero i-check muna natin kung may sale.
 Na-late siya sa meeting kasi na-traffic siya sa EDSA.
 Pa-charge naman ng phone ko, malapit na kasi itong ma-lowbat.
@@ -546,7 +543,7 @@ wait lang natatae ako
 nice game pare
 pa-send picture thank you
 update mo ako
-I-try mo yung bagong recipe na 'to, promise mag-eenjoy yung family mo.
+I-try mo yung bagong recipe na ‘to, promise mag-eenjoy yung family mo.
 Nagka-crush ako sa kanya nung high school pero never ako nag-confess, torpe e.
 Pa-selfie naman kami ni Lola, ipa-frame ko yung picture para sa sala.
 Naka-leave ako bukas kaya na-move yung presentation ko sa Monday, hay salamat.
@@ -568,7 +565,7 @@ Mag-carpool na lang tayo, tipid pa, tsaka di na tayo mag-park ng magkahiwalay.
 Nag-cram ako kagabi kaya ayun, na-blank ako sa quiz kanina.
 Kuya, pa-refill po ng iced tea, tsaka pa-take out na rin po nung natirang ulam.
 I-tag mo ko sa pic ha, para ma-repost ko sa story ko.
-Nag-feeling close agad siya e kaka-introduce pa lang namin sa isa't isa.
+Nag-feeling close agad siya e kaka-introduce pa lang namin sa isa’t isa.
 Uy naka-mute ka yata, paki-test mo nga ulit mic mo, di ka namin naririnig.
 Nag-tantrums yung bata kasi ni-confiscate ng nanay niya yung tablet.
 may na-see ako
@@ -583,7 +580,7 @@ I-plug mo muna yung extension bago mo i-on yung electric fan.
 Nag-bake si Lola ng ensaymada tapos pina-raffle pa namin yung isang box nung reunion.
 Naka-focused ako sa thesis ko kaya nag-deactivate muna ako ng FB.
 Nag-trending yung video niya kaya ayun, na-interview pa siya sa TV, sikat na si ate mo.
-Pa-photocopy naman nito, kailangan ko 'tong ma-notarize bukas.
+Pa-photocopy naman nito, kailangan ko ‘tong ma-notarize bukas.
 Nag-swimming kami sa resort tapos nag-videoke hanggang hatinggabi, sinita pa kami ng guard.
 Paki-adjust naman yung aircon, nagfi-freeze na kami dito.
 Na-hooked ako sa bagong series kaya nag-marathon ako buong weekend, wala na kong tulog.

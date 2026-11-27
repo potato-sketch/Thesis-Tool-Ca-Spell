@@ -15,8 +15,8 @@ BAND = MAX_EDIT_DISTANCE  # width of the band |i - j| <---- BAND in edit_distanc
 
 
 def allowed_distance(word):
-    """At most two edits for every word, the study's threshold. Short words get many candidates
-    within two edits; candidate_generation keeps the closest MAX_CANDIDATES of them."""
+    """At most two edits for every word, the study's threshold. Every word-list word within it is a
+    candidate (candidate_generation)."""
     return MAX_EDIT_DISTANCE
 
 

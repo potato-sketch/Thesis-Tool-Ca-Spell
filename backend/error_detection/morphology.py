@@ -24,6 +24,9 @@ Masinop na Pagsulat (section numbers in brackets):
       A contraction is not a repeated word [11.1]: iba't-iba -> iba't iba
   H5  de- ("made or used by"), di- (idiomatic "not") and kontra- always take a
       hyphen [11.9, 11.10, 12.40]:         de-lata, di-mahipo, kontra-Marxismo
+
+Verb form: nag- and na- already mark the past, so an English root after them takes its base form,
+not its -ed form:                          nag-submitted -> nag-submit, na-stressed -> na-stress
 """
 
 from dataclasses import dataclass
@@ -44,7 +47,11 @@ PREFIXES = (
     # nakaka-stress, magka-crush, pina-deliver).
     "maki", "naki", "paki", "makiki", "nakiki", "pakiki",
     "napaka", "nakaka", "makaka", "magka", "nagka", "pina",
+    # The infix -in- written as a prefix before an English root (ni-check, ni-delete); a Tagalog root
+    # takes the infix itself (kinain, not nikain).
+    "ni",
 )
+ENGLISH_ROOT_ONLY_PREFIXES = ("ni",)
 # Prefixes that always take a hyphen and are only recognized with one (H5), so a word such as
 # "dilaw" is never misread as di- + law.
 HYPHEN_ONLY_PREFIXES = ("de", "di", "kontra")
@@ -55,6 +62,8 @@ SUFFIXES = ("an", "han", "in", "hin")
 # Prefixes an infix can follow: um/in go inside the root ("k-um-ain") or after i- ("i-k-in-uha").
 PREFIXES_BEFORE_INFIX = ("", "i")
 MIN_ROOT_LENGTH = 3
+# A foreign root written right after the writer's hyphen may be shorter ("i-on", "i-up", KWF 11.3).
+MIN_HYPHENATED_FOREIGN_ROOT_LENGTH = 2
 
 
 def onset_length(word):
@@ -123,11 +132,19 @@ class Segmentation:
     def suffix_start(self):
         return len(self.word) - len(self.suffix)
 
+    @property
+    def infix_as_prefix(self):
+        """True when um/in come before a vowel-initial root ("in-edit", "inalis"), where they are
+        written as a prefix rather than inside the root ("ch-in-eck")."""
+        return bool(self.infix) and self.word[len(self.prefix) :].startswith(self.infix)
+
     def boundaries(self):
         """Positions (in the word without hyphens) where a hyphen may appear."""
         points = set()
         if self.prefix:
             points.add(len(self.prefix))
+        if self.infix_as_prefix:
+            points.add(len(self.prefix) + len(self.infix))
         if self.reduplication:
             points.add(self.root_start)
         if self.suffix:
@@ -173,7 +190,7 @@ def _without_reduplication(body):
             yield syllable, rest, True
 
 
-def segmentations(word, lookup):
+def segmentations(word, lookup, min_root=MIN_ROOT_LENGTH):
     """All affixed readings of `word` whose root is in a word list.
 
     `lookup(root)` returns the languages whose word list contains the root.
@@ -187,12 +204,12 @@ def segmentations(word, lookup):
                     if suffix and not rest.endswith(suffix):
                         continue
                     root = rest[: len(rest) - len(suffix)]
-                    if len(root) < MIN_ROOT_LENGTH:
+                    if len(root) < min_root:
                         continue
                     if not (prefix or infix or reduplication or suffix):
                         continue  # the bare word is the dictionary lookup's job
                     languages = lookup(root)
-                    if english_only and "english" not in languages:
+                    if (english_only or prefix in ENGLISH_ROOT_ONLY_PREFIXES) and "english" not in languages:
                         continue
                     if languages:
                         yield Segmentation(
@@ -275,9 +292,19 @@ def readings(text, lookup):
     """Affixed readings of `text` whose morpheme boundaries include every
     hyphen the writer used, so "mag-aaral" is read as mag- + aaral, not ma- + gaaral."""
     hyphens = hyphen_positions(text)
-    for segmentation in segmentations(normalize(text.replace("-", "")), lookup):
-        if hyphens <= segmentation.boundaries():
+    min_root = MIN_HYPHENATED_FOREIGN_ROOT_LENGTH if hyphens else MIN_ROOT_LENGTH
+    for segmentation in segmentations(normalize(text.replace("-", "")), lookup, min_root):
+        if hyphens <= segmentation.boundaries() and _root_long_enough(segmentation, hyphens):
             yield segmentation
+
+
+def _root_long_enough(segmentation, hyphens):
+    """Roots shorter than MIN_ROOT_LENGTH only as an English word the writer hyphenated off
+    ("i-on"), never with a suffix or as a Tagalog root."""
+    s = segmentation
+    if len(s.root) >= MIN_ROOT_LENGTH:
+        return True
+    return s.root_start in hyphens and not s.suffix and "english" in s.root_languages
 
 
 def hyphen_rules(segmentation, proper_noun_root=False):
@@ -291,8 +318,10 @@ def hyphen_rules(segmentation, proper_noun_root=False):
     if s.prefix and s.prefix[-1] not in VOWELS and s.word[len(s.prefix)] in VOWELS:
         required.add(len(s.prefix))
 
-    # H2: affix before an English root or a proper noun ("nag-submit", "taga-Maynila").
-    if (s.prefix or s.reduplication) and not s.infix:
+    # H2: affix before an English root or a proper noun ("nag-submit", "taga-Maynila"). um/in before
+    # a vowel-initial root are written as a prefix, so they count too ("in-edit"); inside the root
+    # ("chineck") there is no place for a hyphen.
+    if (s.prefix or s.reduplication or s.infix_as_prefix) and (not s.infix or s.infix_as_prefix):
         if english_only or proper_noun_root:
             required.add(s.root_start)
         elif not tagalog_only:
@@ -313,6 +342,44 @@ def with_hyphens(letters, positions):
             out.append("-")
         out.append(char)
     return "".join(out)
+
+
+# nag- and na- already mark a completed action, so the English root after them stays in its base
+# form: nag-submit, na-stress, not nag-submitted, na-stressed.
+PAST_PREFIXES = ("nag", "na")
+MIN_BASE_LENGTH = 3
+
+
+def _past_form_bases(root):
+    """Base forms a regular English past form can come from, most likely first."""
+    if root.endswith("ied"):
+        yield root[:-3] + "y"  # copied -> copy
+    yield root[:-2]  # stressed -> stress, added -> add
+    if len(root) > 4 and root[-3] == root[-4] and root[-3] not in VOWELS:
+        yield root[:-3]  # submitted -> submit, planned -> plan
+    base = root[:-1]
+    # saved -> save, used -> use; but not feed -> fee or seed -> see
+    if not (base.endswith("ee") and len(base) < 4):
+        yield base
+
+
+def english_base_of_past(root, lookup):
+    """The English base form of a regular past form ("submitted" -> "submit"), or None."""
+    if not root.endswith("ed") or len(root) < 4:
+        return None
+    for base in _past_form_bases(root):
+        if len(base) >= MIN_BASE_LENGTH and "english" in lookup(base):
+            return base
+    return None
+
+
+def past_prefix_base(segmentation, lookup):
+    """The base form the English root should take when the word has a past prefix:
+    nag-submitted -> "submit", na-stressed -> "stress", nagsu-submitted -> "submit". None otherwise."""
+    s = segmentation
+    if s.prefix not in PAST_PREFIXES or s.suffix or s.infix or "english" not in s.root_languages:
+        return None
+    return english_base_of_past(s.root, lookup)
 
 
 def is_misspelled_prefix(chunk):

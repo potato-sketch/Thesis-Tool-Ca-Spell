@@ -2,7 +2,9 @@
 
 Loads the English and Tagalog word lists, plus the optional list of validated
 Taglish compound words (scripts/import_taglish_compounds.py), and keeps their
-automaton representation for lookups.
+automaton representation for lookups. The Taglish corpus's phrasal entries, written
+as two words ("nag-back up"), are kept apart in taglish_phrases.txt, indexed by the
+ways they are run together ("nag-backup", "nag-back-up", "nagbackup").
 """
 
 import logging
@@ -19,6 +21,7 @@ WORDLIST_DIR = DATA_DIR / "wordlists"
 AUTOMATON_DIR = DATA_DIR / "automata"
 LANGUAGES = ("english", "tagalog", "taglish")
 OPTIONAL = {"taglish"}  # validated compounds such as "nag-download"; absent until imported
+PHRASES_PATH = WORDLIST_DIR / "taglish_phrases.txt"
 
 # Stress/pronunciation marks used by dictionaries (e.g. KWF's "kaín") but not in
 # everyday writing. The tilde is kept because "ñ" is its own letter in Filipino.
@@ -37,6 +40,34 @@ def normalize(word):
 def is_word(text):
     """True for single words made of letters, optionally joined by - or '."""
     return _WORD.fullmatch(text) is not None
+
+
+def is_phrase(text):
+    """True for two or more words separated by single spaces: "nag-back up", "nag-My Day"."""
+    parts = text.split(" ")
+    return len(parts) > 1 and all(is_word(normalize(part)) for part in parts)
+
+
+def run_together_forms(phrase):
+    """The ways a phrasal entry is written as one word: "nag-back up" -> "nag-backup",
+    "nag-back-up", "nagbackup"."""
+    word = normalize(phrase)
+    return {word.replace(" ", ""), word.replace(" ", "-"), word.replace(" ", "").replace("-", "")}
+
+
+def read_phrases(path=PHRASES_PATH):
+    """{run-together form: phrasal entry}, or {} when there is no phrase list yet."""
+    path = Path(path)
+    if not path.exists():
+        return {}
+    phrases = {}
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            entry = " ".join(line.split())
+            if entry and not entry.startswith("#") and is_phrase(entry):
+                for form in run_together_forms(entry):
+                    phrases.setdefault(form, entry)
+    return phrases
 
 
 def read_wordlist(path):
@@ -75,11 +106,19 @@ def _load_automaton(language):
 class Lexicon:
     def __init__(self):
         self.automata = {language: _load_automaton(language) for language in LANGUAGES}
+        self.phrases = read_phrases()
 
     def lookup(self, token):
         """Word lists that contain the token, e.g. ["tagalog"], or ["taglish"] for a listed compound."""
         word = normalize(token)
         return [language for language, automaton in self.automata.items() if word in automaton]
 
+    def phrase_for(self, token):
+        """The phrasal entry the token runs together ("nag-backup" -> "nag-back up"), or None."""
+        return self.phrases.get(normalize(token))
+
     def stats(self):
-        return {language: automaton.stats() for language, automaton in self.automata.items()}
+        return {
+            **{language: automaton.stats() for language, automaton in self.automata.items()},
+            "taglish_phrases": len(set(self.phrases.values())),
+        }

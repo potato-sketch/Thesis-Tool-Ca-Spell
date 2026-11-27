@@ -1,0 +1,29 @@
+# Taglish phrasal entries written as two words: 26 entries, one per line.
+# Generated 2026-11-27 by scripts/import_taglish_compounds.py from
+# taglish_corpus.txt of the Taglish corpus (https://raw.githubusercontent.com/Ccseashell/taglish-corpus/kwf-revamp). Fix entries in the corpus and import again.
+i-back up
+mag-check in
+mag-check out
+mag-log in
+na-back up
+na-burn out
+na-check out
+na-lay off
+na-lock out
+na-log out
+naba-bad trip
+nag-back out
+nag-back up
+nag-break out
+nag-check out
+nag-hang out
+nag-log in
+nag-log out
+nag-My Day
+nag-shut down
+nag-work out
+nagba-back up
+nagfu-food trip
+ni-give away
+ni-set up
+pa-take out

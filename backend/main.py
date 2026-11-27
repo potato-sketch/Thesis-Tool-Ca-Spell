@@ -8,15 +8,18 @@ from pydantic import BaseModel, Field, field_validator
 from error_correction.corrector import correct_errors
 from error_correction.final_scoring import scoring_weights
 from error_correction.frequency_profile import FrequencyProfile
+from error_correction.taglish_variants import load_variants
 from error_detection.detector import detect_errors
 from preprocessing.input_limit import MAX_WORDS, check_word_limit
-from preprocessing.pipeline import lexicon, preprocess, preprocess_many, token_features
+from preprocessing.pipeline import lexicon, parse_for_ranking, preprocess, token_features
 
 
 app = FastAPI(title="Ca-Spell API")
 
 # None until backend/scripts/build_corpus_profile.py has built it from the Correct Taglish Corpus.
 corpus_profile = FrequencyProfile.load()
+# {} until backend/scripts/import_taglish_compounds.py has imported the Taglish corpus.
+taglish_variants = load_variants()
 
 app.add_middleware(
     CORSMiddleware,
@@ -48,18 +51,24 @@ def health():
         "status": "ok",
         "lexicon": lexicon.stats(),
         "corpus_sentences": corpus_profile.sentences if corpus_profile else 0,
+        "taglish_variants": len(taglish_variants),
         "max_words": MAX_WORDS,
     }
 
 
 # Finding suggestions is by far the slowest step (it ranks every candidate in context), so the
-# live checker asks for the misspelled words first (/api/detect) and for suggestions only for the
-# one word the user clicks (/api/suggest).
+# web app and the live checker ask for the misspelled words first (/api/detect) and for suggestions
+# only for the one word the user clicks (/api/suggest). /api/check does everything at once; the web
+# app uses it for the sentence analysis.
 @app.post("/api/detect")
 def detect_text(request: CheckRequest):
     doc = preprocess(request.text)
-    _, errors = detect_errors(doc, lexicon)
-    return {"errors": errors}
+    detections, errors = detect_errors(doc, lexicon)
+    return {
+        "tokens": [{**token_features(token), **detections[token.i]} for token in doc],
+        "errors": errors,
+        "weights": scoring_weights(corpus_profile is not None),
+    }
 
 
 @app.post("/api/suggest")
@@ -69,7 +78,9 @@ def suggest_for_word(request: SuggestRequest):
     target = [error for error in errors if error["start"] == request.start and error["end"] == request.end]
     if not target:
         return {"suggestions": []}
-    suggestions = correct_errors(doc, detections, target, lexicon, preprocess_many, profile=corpus_profile)
+    suggestions = correct_errors(
+        doc, detections, target, lexicon, parse_for_ranking, profile=corpus_profile, variants=taglish_variants
+    )
     return {"suggestions": suggestions.get(target[0]["index"], [])}
 
 
@@ -77,7 +88,9 @@ def suggest_for_word(request: SuggestRequest):
 def check_text(request: CheckRequest):
     doc = preprocess(request.text)
     detections, errors = detect_errors(doc, lexicon)
-    suggestions = correct_errors(doc, detections, errors, lexicon, preprocess_many, profile=corpus_profile)
+    suggestions = correct_errors(
+        doc, detections, errors, lexicon, parse_for_ranking, profile=corpus_profile, variants=taglish_variants
+    )
     return {
         "tokens": [{**token_features(token), **detections[token.i]} for token in doc],
         "errors": [{**error, "suggestions": suggestions.get(error["index"], [])} for error in errors],

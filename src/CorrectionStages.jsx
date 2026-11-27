@@ -511,6 +511,9 @@ export default function CorrectionStage({ stepKey, focused, tokens, weights, can
           Edit distance: which real words are within {weights.max_edit_distance} letter edits of{" "}
           <span className="text-red-700">{error.text}</span>?
           {summary.candidates_considered ? ` ${summary.candidates_considered} were tested; the best five are shown.` : ""}
+          {suggestions.some((candidate) => candidate.from_taglish_corpus)
+            ? " The Taglish corpus lists the standardized spelling of this word, and it is within the edit limit, so it is a candidate too."
+            : ""}
         </Lead>
         <FormulaStrip>
           Levenshtein distance between the misspelled word w and a candidate c:
@@ -567,6 +570,11 @@ export default function CorrectionStage({ stepKey, focused, tokens, weights, can
                   {candidate.languages.map((language) => (
                     <LanguagePill key={language} language={language} />
                   ))}
+                  {candidate.from_taglish_corpus && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                      Taglish corpus
+                    </span>
+                  )}
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                     {candidate.edit_distance} edit{candidate.edit_distance === 1 ? "" : "s"}
                   </span>
@@ -626,7 +634,7 @@ export default function CorrectionStage({ stepKey, focused, tokens, weights, can
             key: "rel",
             tag: "REL",
             ok: dna.rel,
-            text: "Is its relationship valid: no second subject or object, and no clash between verb tense and time word?",
+            text: "Is its relationship valid: a specific relation, and not a second subject or object?",
           },
           {
             key: "neighbor",
@@ -729,9 +737,9 @@ export default function CorrectionStage({ stepKey, focused, tokens, weights, can
                   />
                   <p className="mt-1 text-xs text-slate-600">
                     {cldc.valid} of {cldc.total} mixed connections work
-                    {cldc.source === "corpus"
-                      ? " (a connection works when the Correct Taglish Corpus uses it)"
-                      : " (checked against the built-in list of allowed pairs; no corpus is loaded)"}
+                    {cldc.source === "corpus and rules"
+                      ? " (a connection works when the Correct Taglish Corpus uses it or the rules allow it)"
+                      : " (checked against the rules' allowed pairs; no corpus is loaded)"}
                   </p>
                 </div>
               </div>

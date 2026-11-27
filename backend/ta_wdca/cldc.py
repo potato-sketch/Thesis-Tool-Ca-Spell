@@ -1,9 +1,10 @@
 """TA-WDCA: Cross-Language Dependency Compatibility (CLDC).
 
 Records whether the target token, its head and its dependents are Tagalog, English
-or Taglish, then checks every head-dependent relation that crosses languages
-against the cross-language relations found in the Correct Taglish Corpus (or, when
-no corpus profile is loaded, the permitted pairs in rules.py):
+or Taglish, then checks every head-dependent relation that crosses languages against
+the validated Taglish corpus and the KWF rules (Figure 5): a relation is valid when it
+is supported by the Correct Taglish Corpus (it occurs there across languages) or
+permitted by the rules (the permitted pairs in rules.py):
 
     CLDC(c) = valid cross-language relations / total relevant cross-language relations
 
@@ -77,7 +78,8 @@ def cross_language_compatibility(token, lexicon, profile=None):
     """Returns {"valid", "total", "score", "source", "relations"} for the token's cross-language relations.
 
     A relation is valid when its pattern occurs in the Correct Taglish Corpus (the profile's
-    cross-language patterns). Without a corpus profile the permitted pairs in rules.py are used.
+    cross-language patterns) or the rules in rules.py permit it. Without a corpus profile only
+    the rules are checked.
     """
     corpus = profile.cross_language_patterns if profile is not None else None
     valid = total = 0
@@ -87,10 +89,9 @@ def cross_language_compatibility(token, lexicon, profile=None):
         if languages is None:
             continue
         head_language, dependent_language = languages
-        if corpus is not None:
-            supported = corpus.get(relation_pattern(head, dependent), 0) > 0
-        else:
-            supported = is_supported(head.pos_, dependent.dep_, dependent.pos_)
+        in_corpus = corpus is not None and corpus.get(relation_pattern(head, dependent), 0) > 0
+        by_rules = is_supported(head.pos_, dependent.dep_, dependent.pos_)
+        supported = in_corpus or by_rules
         total += 1
         valid += supported
         relations.append(
@@ -101,12 +102,14 @@ def cross_language_compatibility(token, lexicon, profile=None):
                 "dependent_language": dependent_language,
                 "relation": dependent.dep_,
                 "supported": supported,
+                "in_corpus": in_corpus,
+                "by_rules": by_rules,
             }
         )
     return {
         "valid": valid,
         "total": total,
         "score": valid / total if total else 1.0,
-        "source": "corpus" if corpus is not None else "rules",
+        "source": "corpus and rules" if corpus is not None else "rules",
         "relations": relations,
     }

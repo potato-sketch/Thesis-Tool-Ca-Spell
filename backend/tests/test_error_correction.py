@@ -15,6 +15,7 @@ from error_correction.edit_distance import edit_distance, search  # noqa: E402
 from error_correction.final_scoring import edit_distance_score, effective_weights, final_candidate_score  # noqa: E402
 from error_correction.frequency_profile import FrequencyProfile, annotated_tags, pos_windows  # noqa: E402
 from error_correction.context_scoring import context_score  # noqa: E402
+from error_correction.taglish_variants import load_variants  # noqa: E402
 from error_detection.detector import detect_errors  # noqa: E402
 from preprocessing.automaton import WordAutomaton  # noqa: E402
 from preprocessing.lexicon import normalize  # noqa: E402
@@ -151,11 +152,15 @@ class TAWDCATest(unittest.TestCase):
                     ["ROOT", "nsubj", "obj", "obj"])
         self.assertEqual(dependency_neighborhood(doc[2], doc[2], LEXICON)["rel"], 0)
 
-    def test_time_word_that_contradicts_the_verb_fails_rel(self):
+    def test_time_word_conflict_is_reported_but_not_part_of_rel(self):
+        # REL is dependency relation compatibility only (Figure 6); the Table 4 conflict is reported
+        # separately, for correcting context errors.
         past = parse(["Nag-submit", "ako", "kahapon"], ["VERB", "PRON", "ADV"], [0, 0, 0], ["ROOT", "nsubj", "advmod"])
         future = parse(["Nag-submit", "ako", "bukas"], ["VERB", "PRON", "ADV"], [0, 0, 0], ["ROOT", "nsubj", "advmod"])
-        self.assertEqual(dependency_neighborhood(past[2], past[2], LEXICON)["rel"], 1)
-        self.assertEqual(dependency_neighborhood(past[2], future[2], LEXICON)["rel"], 0)
+        compatible = dependency_neighborhood(past[2], past[2], LEXICON)
+        conflicting = dependency_neighborhood(past[2], future[2], LEXICON)
+        self.assertEqual((compatible["rel"], compatible["aspect_conflict"]), (1, 0))
+        self.assertEqual((conflicting["rel"], conflicting["aspect_conflict"]), (1, 1))
 
     def test_language_labels(self):
         self.assertEqual(language_label("assignment", LEXICON), "english")
@@ -187,12 +192,18 @@ class TAWDCATest(unittest.TestCase):
         # A relation seen across languages in the corpus is supported...
         token = parse(SENTENCE, POS, HEADS, DEPS)[3]
         seen = cross_language_compatibility(token, LEXICON, profile)
-        self.assertEqual(seen["source"], "corpus")
+        self.assertEqual(seen["source"], "corpus and rules")
         self.assertEqual(seen["valid"], seen["total"])
+        self.assertTrue(all(relation["in_corpus"] for relation in seen["relations"]))
 
-        # ...and one the rules.py stand-in allows but the corpus never shows is not.
+        # ...as is one the rules permit although the corpus never shows it (corpus and KWF rules)...
         doc = parse(["ako", "assignment"], ["PRON", "NOUN"], [0, 0], ["ROOT", "nmod"])
-        self.assertEqual(cross_language_compatibility(doc[1], LEXICON)["score"], 1.0)
+        with_corpus = cross_language_compatibility(doc[1], LEXICON, profile)
+        self.assertEqual(with_corpus["score"], 1.0)
+        self.assertEqual((with_corpus["relations"][0]["in_corpus"], with_corpus["relations"][0]["by_rules"]), (False, True))
+
+        # ...but not one that neither the corpus nor the rules support.
+        doc = parse(["bukas", "assignment"], ["ADV", "NOUN"], [0, 0], ["ROOT", "obj"])
         self.assertEqual(cross_language_compatibility(doc[1], LEXICON, profile)["score"], 0.0)
 
     def test_no_cross_language_relation_scores_one(self):
@@ -340,10 +351,51 @@ class CorrectorTest(unittest.TestCase):
         suggestions = correct_errors(doc, detections, errors, LEXICON, self.fake_parse_many)[3]
         self.assertNotIn("context_score", suggestions[0]["scores"])
 
+    def correct_one(self, word, variants=None):
+        doc = parse([word, "ako"], ["VERB", "PRON"], [0, 0], ["ROOT", "nsubj"])
+        detections, errors = detect_errors(doc, LEXICON)
+        self.assertEqual([e["text"] for e in errors], [word])
+        suggestions = correct_errors(
+            doc, detections, errors, LEXICON, lambda texts: [doc for _ in texts], variants=variants
+        )
+        return suggestions.get(0, [])
+
+    def test_taglish_corpus_variant_within_two_edits_is_a_candidate(self):
+        suggestions = self.correct_one("Inedit", {"inedit": "in-edit"})
+        by_word = {s["word"]: s for s in suggestions}
+        self.assertIn("In-edit", by_word)
+        self.assertTrue(by_word["In-edit"]["from_taglish_corpus"])
+        self.assertEqual(by_word["In-edit"]["languages"], ["taglish"])
+        self.assertEqual(by_word["In-edit"]["edit_distance"], 1)
+        self.assertFalse(any(s["from_taglish_corpus"] for s in suggestions if s["word"] != "In-edit"))
+
+    def test_taglish_corpus_variant_beyond_two_edits_is_not_a_candidate(self):
+        self.assertEqual(edit_distance("kinancel", "ni-cancel", band=None), 3)
+        suggestions = self.correct_one("Kinancel", {"kinancel": "ni-cancel"})
+        self.assertNotIn("Ni-cancel", [s["word"] for s in suggestions])
+
+    def test_no_taglish_corpus_candidate_without_a_variant_map(self):
+        suggestions = self.correct_one("Inedit")
+        self.assertNotIn("In-edit", [s["word"] for s in suggestions])
+
     def test_correctly_spelled_words_get_no_suggestions(self):
         doc = parse(["Nag-submit", "ako", "kahapon"], ["VERB", "PRON", "ADV"], [0, 0, 0], ["ROOT", "nsubj", "advmod"])
         detections, errors = detect_errors(doc, LEXICON)
         self.assertEqual(correct_errors(doc, detections, errors, LEXICON, self.fake_parse_many), {})
+
+
+class TaglishVariantsTest(unittest.TestCase):
+    def test_load_variants(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "taglish_variants.csv"
+            path.write_text(
+                "# comment\nsource_form,corpus_entry,kwf_status,frequency\n"
+                "Nagreply,nag-reply,Needs Standardization,1\nna bump,na-bump,Needs Standardization,1\n"
+                "nag-reply,nag-reply,Standard (KWF-Compliant),1\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(load_variants(path), {"nagreply": "nag-reply"})
+            self.assertEqual(load_variants(Path(folder) / "missing.csv"), {})
 
 
 if __name__ == "__main__":

@@ -215,6 +215,12 @@ export default function DetectionStage({ stepKey, tokens, errors }) {
                       ? "✓ A legitimate Taglish word"
                       : check.error_type === "hyphenation"
                         ? `✕ Hyphenation error: it should be "${check.expected}"`
+                        : check.error_type === "verb_form"
+                          ? `✕ No -ed after nag- or na-: it should be "${check.expected}"`
+                          : check.error_type === "spacing"
+                            ? `✕ Written as two words: the Taglish corpus has "${check.expected}"`
+                            : check.error_type === "phrasal_verb"
+                              ? `✕ Phrasal verb written as one word: the Taglish corpus has "${check.expected}"`
                         : `✕ Spelling error in the ${check.error_part === "word" ? "word" : check.error_part}`}
                   </p>
                 </div>

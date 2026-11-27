@@ -58,6 +58,9 @@ const languageNames = { english: "English", tagalog: "Tagalog", taglish: "Taglis
 export const reasonLabels = {
   spelling: "Misspelled word",
   hyphenation: "Hyphen placed incorrectly",
+  verb_form: "No -ed after nag- or na-",
+  spacing: "Taglish compound written as two words",
+  phrasal_verb: "Phrasal verb written as one word",
   context: "Verb tense and time word do not agree",
 };
 

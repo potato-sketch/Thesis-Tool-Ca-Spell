@@ -10,8 +10,7 @@ Each component is 1 when satisfied and 0 when not:
     POS       the candidate's part of speech is one its relation accepts
     HEAD      it attaches to the same word as the misspelled token did, and that
               word's part of speech is one the relation accepts
-    REL       its relation is a specific one and not a second subject/object of its head,
-              and it is not part of a verb-aspect / time-word conflict (Table 4)
+    REL       its relation is a specific one and not a second subject/object of its head
     NEIGHBOR  every dependent attached to it has a part of speech its own relation accepts
 
 The misspelled token's own part of speech and relation are not used as the
@@ -56,11 +55,7 @@ def dependency_neighborhood(original, candidate, lexicon):
             _head_text(original) == _head_text(candidate)
             and (root or head_pos_allowed(relation, candidate.head.pos_))
         ),
-        "rel": int(
-            relation != "dep"
-            and not (relation in UNIQUE_RELATIONS and siblings)
-            and not conflict
-        ),
+        "rel": int(relation != "dep" and not (relation in UNIQUE_RELATIONS and siblings)),
         "neighbor": int(
             all(
                 dependent_pos_allowed(child.dep_, child.pos_) and head_pos_allowed(child.dep_, candidate.pos_)

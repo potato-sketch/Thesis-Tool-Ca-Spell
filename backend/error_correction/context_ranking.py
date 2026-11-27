@@ -75,5 +75,7 @@ def rank_candidates(sentence, start, end, candidates, lexicon, parse_many, profi
                 final_candidate_score(eds, dcs, cs), scores, details or None,
             )
         )
-    ranked.sort(key=lambda c: (-c.score, c.distance, c.word))
+    # Ties keep the order candidate generation gave (closest first, then the same first letter and
+    # a similar length), not alphabetical order: "Nag-sumbit" -> "Nag-submit" before "Nag-gambit".
+    ranked.sort(key=lambda c: (-c.score, c.distance))
     return ranked

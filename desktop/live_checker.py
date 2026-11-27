@@ -230,6 +230,20 @@ class Worker(threading.Thread):
 
 # --- the live checker --------------------------------------------------------------------------------
 
+def _one_rect_per_line(rects):
+    """Merge the rectangles of a flagged range that sit on the same line, so a phrase such as
+    "pang templacte" gets one unbroken underline even if the editor reports one per word."""
+    lines = []
+    for rect in sorted(rects, key=lambda r: (r.top, r.left)):
+        line = next((l for l in lines if l[1] < rect.bottom and rect.top < l[3]), None)
+        if line is None:
+            lines.append([rect.left, rect.top, rect.right, rect.bottom])
+        else:
+            line[0], line[1] = min(line[0], rect.left), min(line[1], rect.top)
+            line[2], line[3] = max(line[2], rect.right), max(line[3], rect.bottom)
+    return [auto.Rect(*line) for line in lines]
+
+
 class Mark:
     def __init__(self, error, rects):
         self.error = error
@@ -401,7 +415,7 @@ class LiveChecker:
             except Exception:
                 continue
             if rects:
-                marks.append(Mark(error, rects))
+                marks.append(Mark(error, _one_rect_per_line(rects)))
         return marks
 
     # -- drawing --
@@ -421,17 +435,17 @@ class LiveChecker:
         self.canvas.delete("all")
         for mark in self.marks:
             for rect in mark.rects:
-                y = rect.bottom - 2 - view.top
+                y = rect.bottom - 3 - view.top
                 points = []
                 x = rect.left - view.left
                 high = False
                 while x < rect.right - view.left:
-                    points += [x, y + (0 if high else 2)]
+                    points += [x, y + (0 if high else 3)]
                     high = not high
                     x += 3
-                points += [rect.right - view.left, y + (0 if high else 2)]
+                points += [rect.right - view.left, y + (0 if high else 3)]
                 if len(points) >= 4:
-                    self.canvas.create_line(*points, fill=UNDERLINE, width=1.8)
+                    self.canvas.create_line(*points, fill=UNDERLINE, width=2.2)
 
     # -- clicks and the suggestion popup --
 

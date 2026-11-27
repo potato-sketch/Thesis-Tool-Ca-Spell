@@ -1,0 +1,273 @@
+# Taglish spelling variants: 269 spellings and their standardized corpus entry.
+# Generated 2026-11-27 by scripts/import_taglish_compounds.py from
+# variant_map.csv of the Taglish corpus (https://raw.githubusercontent.com/Ccseashell/taglish-corpus/kwf-revamp). Fix entries in the corpus and import again.
+source_form,corpus_entry,kwf_status,frequency
+binack,ni-back,Non-Standard / Informal,1
+binackstab,ni-backstab,Non-Standard / Informal,1
+binlocked,binlock,Non-Standard / Informal,1
+binrowse,ni-browse,Non-Standard / Informal,1
+binuild,ni-build,Non-Standard / Informal,1
+binypass,ni-bypass,Non-Standard / Informal,1
+chinacharge,china-charge,Non-Standard / Informal,1
+chinat,ni-chat,Non-Standard / Informal,1
+chineck,ni-check,Non-Standard / Informal,2
+dinedefine,dine-define,Non-Standard / Informal,1
+dineliver,ni-deliver,Non-Standard / Informal,1
+dinesign,ni-design,Non-Standard / Informal,1
+dinevelop,ni-develop,Non-Standard / Informal,1
+dinisassemble,ni-disassemble,Non-Standard / Informal,1
+dinownload,ni-download,Non-Standard / Informal,1
+drawingan,drawing-an,Non-Standard / Informal,1
+finormat,ni-format,Non-Standard / Informal,1
+i-backup,i-back up,Needs Standardization,3
+i-c-calibrate,ika-calibrate,Needs Standardization,1
+i-e-evaluate,ie-evaluate,Needs Standardization,1
+i-i-implement,ii-implement,Needs Standardization,1
+i-norder,in-order,Needs Standardization,1
+i-o-organize,io-organize,Needs Standardization,1
+i-s-share,ise-share,Needs Standardization,1
+i-sesend,ise-send,Needs Standardization,1
+iask,i-ask,Needs Standardization,1
+ibbingewatch,ibi-binge-watch,Needs Standardization,1
+icharge,i-charge,Needs Standardization,1
+ichecheck,iche-check,Needs Standardization,1
+icoconfigure,iko-configure,Needs Standardization,1
+idedebug,ide-debug,Needs Standardization,1
+igrab,i-grab,Needs Standardization,1
+ihandle,i-handle,Needs Standardization,1
+inadd,in-add,Needs Standardization,1
+inapplyan,in-apply-an,Non-Standard / Informal,1
+inattendan,in-attend-an,Non-Standard / Informal,1
+inconfigure,in-configure,Needs Standardization,1
+inedit,in-edit,Needs Standardization,1
+inencode,in-encode,Needs Standardization,1
+inexport,in-export,Needs Standardization,1
+inintegrate,in-integrate,Needs Standardization,2
+iniscreenshot,nag-screenshot,Needs Standardization,1
+inisolate,in-isolate,Needs Standardization,1
+inscroll,in-scroll,Needs Standardization,1
+inuninstall,in-uninstall,Needs Standardization,1
+inupdate,in-update,Needs Standardization,2
+iopen,i-open,Needs Standardization,1
+ipacheck,ipa-check,Needs Standardization,1
+ipapacheck,ipapa-check,Needs Standardization,1
+iplug,i-plug,Needs Standardization,1
+ipost,i-post,Needs Standardization,1
+ipre-present,ipe-present,Needs Standardization,1
+iprint,i-print,Needs Standardization,1
+ipush,i-push,Needs Standardization,1
+irereport,ire-report,Needs Standardization,1
+iscan,i-scan,Needs Standardization,1
+ishare,i-share,Needs Standardization,1
+issubmit,isu-submit,Needs Standardization,1
+itry,i-try,Needs Standardization,2
+ivivisit,ivi-visit,Needs Standardization,1
+kagroup,ka-group,Needs Standardization,1
+kateam,ka-team,Needs Standardization,2
+kinancel,ni-cancel,Non-Standard / Informal,2
+kinonfiscate,ni-confiscate,Non-Standard / Informal,1
+kumocorrespond,kumo-correspond,Non-Standard / Informal,1
+ma-improved,ma-improve,Needs Standardization,1
+ma-lowbatt,ma-lowbat,Needs Standardization,1
+ma-notarized,ma-notarize,Needs Standardization,1
+maaccess,ma-access,Needs Standardization,1
+macommunicate,ma-communicate,Needs Standardization,1
+madelete,ma-delete,Needs Standardization,1
+mag-aask,mag-a-ask,Needs Standardization,1
+mag-check-in,mag-check in,Needs Standardization,1
+mag-cle-clean,magki-clean,Needs Standardization,1
+mag-cocommute,magko-commute,Needs Standardization,1
+mag-eenjoy,mag-e-enjoy,Needs Standardization,1
+mag-eexam,mag-e-exam,Needs Standardization,1
+mag-gro-grocery,maggro-grocery,Needs Standardization,1
+mag-lalaptop,magla-laptop,Needs Standardization,1
+mag-rreview,magre-review,Needs Standardization,1
+mag-seselpon,magseselpon,Needs Standardization,1
+mag-ssend,magse-send,Needs Standardization,1
+magbibinge,magbi-binge-watch,Needs Standardization,1
+magchange,mag-change,Needs Standardization,1
+magcheckout,mag-check out,Needs Standardization,1
+magcocolor,magko-color,Needs Standardization,1
+magfocus,mag-focus,Needs Standardization,1
+magg-generate,magge-generate,Needs Standardization,1
+maggy-gym,maggi-gym,Needs Standardization,1
+maglogin,mag-log in,Needs Standardization,1
+magnotes,mag-notes,Needs Standardization,1
+magpapameet,magpapa-meet,Needs Standardization,1
+magppower,magpa-power,Needs Standardization,1
+magprepare,mag-prepare,Needs Standardization,1
+magprint,mag-print,Needs Standardization,1
+magreready,magre-ready,Needs Standardization,1
+magrerespond,magre-respond,Needs Standardization,1
+magreset,mag-reset,Needs Standardization,1
+magrespond,mag-respond,Needs Standardization,1
+magreview,mag-review,Needs Standardization,1
+magrorobman,magro-RobMan,Needs Standardization,1
+magsave,mag-save,Needs Standardization,1
+magsearch,mag-search,Needs Standardization,1
+magseset,magse-set,Needs Standardization,1
+magslip,mag-slip,Needs Standardization,1
+magwwork,magwo-work,Needs Standardization,1
+maja-jollibee,magja-Jollibee,Needs Standardization,1
+makakajoin,makaka-join,Non-Standard / Informal,1
+makapagplan,makapag-plan,Needs Standardization,1
+makapagready,makapag-ready,Needs Standardization,1
+malalate,male-late,Needs Standardization,2
+mamodify,ma-modify,Needs Standardization,1
+mapost,ma-post,Needs Standardization,1
+minodify,ni-modify,Non-Standard / Informal,1
+na-approved,na-approve,Needs Standardization,1
+na-backup,na-back up,Needs Standardization,1
+na-bashed,na-bash,Needs Standardization,1
+na-burnout,na-burn out,Needs Standardization,1
+na-cancelled,na-cancel,Needs Standardization,1
+na-declined,na-decline,Needs Standardization,1
+na-diagnosed,na-diagnose,Needs Standardization,1
+na-dirtyhan,na-dirty-han,Non-Standard / Informal,1
+na-discharged,na-discharge,Needs Standardization,1
+na-dissapoint,na-disappoint,Needs Standardization,1
+na-dumped,na-dump,Needs Standardization,1
+na-eexperience,na-e-experience,Needs Standardization,1
+na-eksayt,naeksayt,Needs Standardization,1
+na-friendzoned,na-friendzone,Needs Standardization,1
+na-isend,nai-send,Needs Standardization,1
+na-layoff,na-lay off,Needs Standardization,1
+na-lockout,na-lock out,Needs Standardization,1
+na-logout,na-log out,Needs Standardization,1
+na-moved,na-move,Needs Standardization,1
+na-rescued,na-rescue,Needs Standardization,1
+na-shaved,na-shave,Needs Standardization,1
+na-shipped,na-ship,Needs Standardization,1
+na-squished,na-squish,Needs Standardization,1
+na-tasked,na-task,Needs Standardization,1
+na-taxed,na-tax,Needs Standardization,1
+na-vivisualize,navi-visualize,Needs Standardization,1
+nababadtrip,naba-bad trip,Needs Standardization,1
+nabuilt,na-built,Needs Standardization,1
+nachecheckan,nache-check-an,Non-Standard / Informal,1
+nacheckout,na-check out,Needs Standardization,1
+nadisconnect,na-disconnect,Needs Standardization,1
+nag-adopted,nag-adopt,Needs Standardization,1
+nag-ba-browse,nagba-browse,Needs Standardization,1
+nag-backout,nag-back out,Needs Standardization,1
+nag-backup,nag-back up,Needs Standardization,3
+nag-barbique,nag-barbecue,Needs Standardization,1
+nag-breakout,nag-break out,Needs Standardization,1
+nag-ccheck,nagche-check,Needs Standardization,1
+nag-ccomment,nagko-comment,Needs Standardization,1
+nag-cecellphone,nagse-cellphone,Needs Standardization,1
+nag-checkout,nag-check out,Needs Standardization,1
+nag-confessed,nag-confess,Needs Standardization,1
+nag-eedit,nag-e-edit,Needs Standardization,1
+nag-eerror,nag-e-error,Needs Standardization,1
+nag-eexact,nag-e-exact,Needs Standardization,1
+nag-eexam,nag-e-exam,Needs Standardization,1
+nag-gli-glitch,nagli-glitch,Needs Standardization,1
+nag-hahalucinate,nagha-hallucinate,Needs Standardization,1
+nag-handwriten,nag-handwrite,Needs Standardization,1
+nag-hangout,nag-hang out,Needs Standardization,1
+nag-iimagine,nag-i-imagine,Needs Standardization,1
+nag-lalag,nagla-lag,Needs Standardization,1
+nag-lo-loading,naglo-loading,Needs Standardization,1
+nag-login,nag-log in,Needs Standardization,1
+nag-oopen,nag-o-open,Needs Standardization,1
+nag-ooverload,nag-o-overload,Needs Standardization,1
+nag-organized,nag-organize,Needs Standardization,1
+nag-pprepare,nagpe-prepare,Needs Standardization,1
+nag-rereview,nagre-review,Needs Standardization,1
+nag-shutdown,nag-shut down,Needs Standardization,1
+nag-snorkling,nag-snorkeling,Needs Standardization,1
+nag-sscroll,nagso-scroll,Needs Standardization,1
+nag-sshare,nagsha-share,Needs Standardization,1
+nag-summarized,nag-summarize,Needs Standardization,1
+nag-uupdate,nag-u-update,Needs Standardization,1
+nag-wo-worry,nagwo-worry,Needs Standardization,1
+nag-workout,nag-work out,Needs Standardization,3
+nag-wwatch,nagwa-watch,Needs Standardization,1
+naga-google,naggu-Google,Needs Standardization,1
+nagba-backup,nagba-back up,Needs Standardization,1
+nagbubumble,nagbu-Bumble,Needs Standardization,1
+nagccrash,nagka-crash,Needs Standardization,1
+nagcheck,nag-check,Needs Standardization,1
+nagco-code,nagko-code,Needs Standardization,1
+nagcrash,nag-crash,Needs Standardization,1
+nagdate,nag-date,Needs Standardization,1
+nagdeactivate,nag-deactivate,Needs Standardization,1
+nagf-foodtrip,nagfu-food trip,Needs Standardization,1
+nagfast,nag-fast,Needs Standardization,1
+naghost,nag-ghost,Needs Standardization,1
+nagjoin,nag-join,Needs Standardization,1
+naglalag,nagla-lag,Needs Standardization,1
+naglogout,nag-log out,Needs Standardization,1
+nagoover-react,nag-o-overreact,Needs Standardization,1
+nagp-play,nagpe-play,Needs Standardization,1
+nagpaadjust,nagpa-adjust,Needs Standardization,1
+nagpachange,nagpa-change,Needs Standardization,1
+nagpack,nag-pack,Needs Standardization,1
+nagpaload,nagpa-load,Needs Standardization,1
+nagpi-freeze,nagfi-freeze,Needs Standardization,1
+nagpropose,nag-propose,Needs Standardization,1
+nagquery,nag-query,Needs Standardization,1
+nagreach,nag-reach,Needs Standardization,1
+nagreply,nag-reply,Needs Standardization,2
+nagresult,nag-result,Needs Standardization,1
+nagreview,nag-review,Needs Standardization,1
+nagsend,nag-send,Needs Standardization,1
+nagsserve,nagse-serve,Needs Standardization,1
+nagsubmit,nag-submit,Needs Standardization,1
+nagt-trending,nagte-trend,Needs Standardization,1
+nagtake,nag-take,Needs Standardization,1
+nagtry,nag-try,Needs Standardization,1
+nagwowork,nagwo-work,Needs Standardization,1
+nakakastress,nakaka-stress,Non-Standard / Informal,1
+nakakoverwhelm,nakaka-overwhelm,Non-Standard / Informal,1
+nakapagprint,nakapag-print,Needs Standardization,1
+nakasave,naka-save,Needs Standardization,1
+nakaupload,naka-upload,Needs Standardization,1
+nalolook,nalo-look,Needs Standardization,1
+nanormalize,na-normalize,Needs Standardization,1
+napagmeetingan,napag-meeting-an,Non-Standard / Informal,1
+napush,na-push,Needs Standardization,1
+narereceive,nare-receive,Needs Standardization,1
+natraffic,na-traffic,Needs Standardization,1
+natry,na-try,Needs Standardization,1
+naview,na-view,Needs Standardization,1
+ni-giveaway,ni-give away,Needs Standardization,1
+ni-setup,ni-set up,Needs Standardization,1
+niregister,ni-register,Needs Standardization,1
+niremind,ni-remind,Needs Standardization,1
+nirerevise,nire-revise,Needs Standardization,1
+paconfirm,pa-confirm,Needs Standardization,1
+pag-checheat,pagche-cheat,Needs Standardization,1
+paga-abstract,pag-a-abstract,Needs Standardization,1
+pahelp,pa-help,Needs Standardization,1
+pakeep,pa-keep,Needs Standardization,1
+pakitry,paki-try,Needs Standardization,1
+pakiverify,paki-verify,Needs Standardization,1
+pakiwait,paki-wait,Needs Standardization,1
+papull,pa-pull,Needs Standardization,1
+pareplyan,pa-reply-an,Non-Standard / Informal,1
+pasend,pa-send,Needs Standardization,3
+pashare,pa-share,Needs Standardization,1
+pasign,pa-sign,Needs Standardization,1
+pawait,pa-wait,Needs Standardization,1
+pinakaterror,pinaka-terror,Needs Standardization,1
+pinicturean,ni-picture-an,Non-Standard / Informal,1
+pinost,ni-post,Non-Standard / Informal,2
+pinush,ni-push,Non-Standard / Informal,1
+sinave,ni-save,Non-Standard / Informal,1
+sineason,ni-season,Non-Standard / Informal,1
+sinend,ni-send,Non-Standard / Informal,2
+sinimulate,ni-simulate,Non-Standard / Informal,1
+sinort,ni-sort,Non-Standard / Informal,1
+sinynchronize,ni-synchronize,Non-Standard / Informal,1
+tinest,ni-test,Non-Standard / Informal,1
+tinetest,tine-test,Non-Standard / Informal,1
+tinext,ni-text,Non-Standard / Informal,1
+tinransfer,ni-transfer,Non-Standard / Informal,1
+tinransmit,ni-transmit,Non-Standard / Informal,1
+tinry,ni-try,Non-Standard / Informal,3
+tinype,ni-type,Non-Standard / Informal,1
+umacting,um-acting,Needs Standardization,1
+umattend,um-attend,Needs Standardization,1
+videohan,video-han,Non-Standard / Informal,1

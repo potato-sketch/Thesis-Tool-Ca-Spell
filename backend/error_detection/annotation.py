@@ -4,7 +4,7 @@ Adds aspect (verbs) and temporal (time expressions) annotations on top of the
 POS tags from the Preprocessing Module (Table 3).
 """
 
-from error_detection.morphology import readings
+from error_detection.morphology import linker_bases, readings
 from preprocessing.lexicon import normalize
 
 # Table 3. Aspect annotation (verbs): verb prefix -> annotated POS.
@@ -42,10 +42,26 @@ def annotate(token, lexicon):
                 return {"annotation": annotation, "trigger": f"Aspect={token.morph.get('Aspect')[0]}"}
 
     # "bukas" as ADV is "tomorrow"; as an adjective/noun it means "open".
-    if token.pos_ == "ADV" and word in TEMPORAL_ANNOTATIONS:
-        return {"annotation": TEMPORAL_ANNOTATIONS[word], "trigger": word}
+    if token.pos_ == "ADV":
+        time_word = temporal_word(word)
+        if time_word:
+            return {"annotation": TEMPORAL_ANNOTATIONS[time_word], "trigger": time_word}
 
     return None
+
+
+def temporal_word(word):
+    """The Table 3 time word, also with the linker -ng that joins it to the next word:
+    "mamayang gabi" -> "mamaya", "kaninang umaga" -> "kanina", "ngayong araw" -> "ngayon"."""
+    if word in TEMPORAL_ANNOTATIONS:
+        return word
+    return next((base for base in linker_bases(word) if base in TEMPORAL_ANNOTATIONS), None)
+
+
+def aspect_prefix(prefix):
+    """The Table 3 prefix a compound prefix starts with: nagpa-, nagka-, nagpaka- are nag-
+    ("nagpa-print"); magpa-, magka-, magpaka- are mag- ("magpa-check")."""
+    return next((aspect for aspect in VERB_PREFIX_ANNOTATIONS if prefix.startswith(aspect)), prefix)
 
 
 def verb_prefix(word, lexicon):
@@ -54,7 +70,7 @@ def verb_prefix(word, lexicon):
     wins; words with an unknown root fall back to their first letters."""
     candidates = list(readings(word, lexicon.lookup))
     if candidates:
-        return max(candidates, key=lambda reading: len(reading.root)).prefix
+        return aspect_prefix(max(candidates, key=lambda reading: len(reading.root)).prefix)
     for prefix in VERB_PREFIX_ANNOTATIONS:
         if word.startswith(prefix):
             return prefix
